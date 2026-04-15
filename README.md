@@ -1,9 +1,3 @@
-# ============================================================
-# 🧠 VoxMind AI — Multimodal Emotion-Aware AI Assistant
-# ============================================================
-# Final-year project | Production-grade SaaS | Interview-ready
-# ============================================================
-
 <div align="center">
 
 <img src="https://img.shields.io/badge/VoxMind-AI-6366f1?style=for-the-badge&logo=brain&logoColor=white" />

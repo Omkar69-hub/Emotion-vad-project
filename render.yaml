@@ -1,0 +1,84 @@
+# render.yaml — VoxMind AI Deployment on Render.com
+# https://render.com/docs/render-yaml-reference
+#
+# Deploy:  connect your GitHub repo to Render
+#          Render will auto-detect this file and set up all services
+#
+services:
+
+  # ── Backend (FastAPI) ────────────────────────────────────────
+  - type: web
+    name: voxmind-backend
+    runtime: python
+    plan: free                   # upgrade to "starter" for production
+    region: oregon
+
+    buildCommand: |
+      pip install --upgrade pip
+      pip install -r backend/requirements.txt
+
+    startCommand: |
+      cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT --workers 2
+
+    healthCheckPath: /api/health
+
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false              # Set in Render dashboard (secret)
+
+      - key: MONGO_URI
+        sync: false              # Set in Render dashboard (MongoDB Atlas URI)
+
+      - key: JWT_SECRET
+        generateValue: true      # Render auto-generates a secure random value
+
+      - key: DB_NAME
+        value: emotion_assistant
+
+      - key: ENVIRONMENT
+        value: production
+
+      - key: PYTHONPATH
+        value: /opt/render/project/src
+
+      - key: PORT
+        value: 8000
+
+    autoDeploy: true
+
+  # ── Frontend (React / Static) ─────────────────────────────────
+  - type: web
+    name: voxmind-frontend
+    runtime: static
+    plan: free
+    region: oregon
+
+    buildCommand: |
+      cd frontend
+      npm ci --legacy-peer-deps
+      npm run build
+
+    staticPublishPath: frontend/dist
+
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+
+    routes:
+      # React Router: all routes → index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+    envVars:
+      - key: VITE_API_URL
+        value: https://voxmind-backend.onrender.com   # Update after backend deploy
+
+    autoDeploy: true
